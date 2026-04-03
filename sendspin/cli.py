@@ -16,11 +16,13 @@ from typing import TYPE_CHECKING, Any, Protocol
 from sendspin.alsa_volume import AVAILABLE as ALSA_AVAILABLE
 from sendspin.alsa_volume import (
     AlsaVolumeController,
+)
+from sendspin.alsa_volume import (
     async_check_alsa_available as alsa_volume_check_available,
 )
 from sendspin.hardware_volume import AVAILABLE as HW_VOLUME_AVAILABLE
-from sendspin.hardware_volume import HardwareVolumeController
 from sendspin.hardware_volume import UNAVAILABLE_REASON as HW_VOLUME_UNAVAILABLE_REASON
+from sendspin.hardware_volume import HardwareVolumeController
 from sendspin.hardware_volume import async_check_available as hw_volume_check_available
 from sendspin.hook_volume import HookVolumeController
 from sendspin.settings import ClientSettings, get_client_settings, get_serve_settings
@@ -38,6 +40,8 @@ PORTAUDIO_NOT_FOUND_MESSAGE = """Error: PortAudio library not found.
 Please install PortAudio for your system:
   • Debian/Ubuntu/Raspberry Pi: sudo apt-get install libportaudio2
   • macOS: brew install portaudio
+  • NixOS: nix-shell -p portaudio alsa-lib --run "uvx sendspin"
+    Or add portaudio and alsa-lib to environment.systemPackages
   • Other systems: https://www.portaudio.com/"""
 
 PLAYER_APP_SENTINEL = "player"
@@ -574,6 +578,11 @@ async def _run_daemon_mode(
 
 def main() -> int:
     """Run the CLI client."""
+    # On NixOS, pre-load native audio libraries before sounddevice is imported.
+    from sendspin.nixos import ensure_audio_libs
+
+    ensure_audio_libs()
+
     args = parse_args(sys.argv[1:])
 
     # Handle serve subcommand
